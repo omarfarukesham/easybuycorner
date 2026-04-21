@@ -1,37 +1,21 @@
-import Link from "next/link";
-import { SHOP_CATEGORIES } from "@/lib/constants";
+import HeroCarousel from "@/components/home/HeroCarousel";
+import SideBanner from "@/components/home/SideBanner";
+import { heroSlides, sideBanners } from "@/data/heroBanners";
 
 export default function HeroSection() {
   return (
-    <section className="rounded-2xl border bg-gradient-to-r from-sky-100 to-cyan-50 p-8">
-      <p className="text-sm font-medium uppercase tracking-wide text-sky-800">Easy Buy Corner</p>
-      <h1 className="mt-3 max-w-2xl text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-        Gadgets, tools, kitchen items, and home essentials in one place.
-      </h1>
-      <p className="mt-4 max-w-2xl text-slate-700">
-        Browse practical products for everyday needs with straightforward pricing and quick checkout.
-      </p>
-
-      <div className="mt-6 flex flex-wrap gap-3">
-        <Link
-          href="/products"
-          className="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700"
-        >
-          Shop Products
-        </Link>
-        <Link
-          href="/categories"
-          className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-900 transition hover:bg-slate-100"
-        >
-          Browse Categories
-        </Link>
+    <section className="grid gap-4 lg:grid-cols-3">
+      <div className="lg:col-span-2">
+        <div className="h-[320px] sm:h-[380px] lg:h-[420px]">
+          <HeroCarousel slides={heroSlides} />
+        </div>
       </div>
 
-      <div className="mt-8 flex flex-wrap gap-2">
-        {SHOP_CATEGORIES.map((category) => (
-          <span key={category.slug} className="rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-700">
-            {category.label}
-          </span>
+      <div className="flex flex-col gap-4 lg:h-[420px]">
+        {sideBanners.map((banner) => (
+          <div key={banner.id} className="h-[150px] sm:h-[180px] lg:h-1/2">
+            <SideBanner banner={banner} />
+          </div>
         ))}
       </div>
     </section>

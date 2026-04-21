@@ -1,28 +1,72 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { products } from "@/data/products";
-import { formatPrice } from "@/lib/format";
+import Container from "@/components/ui/Container";
+import ProductGrid from "@/components/product/ProductGrid";
+import { categories } from "@/data/categories";
+import { getProducts } from "@/services/product.service";
+import type { ProductCategory } from "@/types/product";
+import { cn } from "@/lib/utils";
 
-export default function ProductsPage() {
+export const metadata: Metadata = {
+  title: "Shop all products",
+  description: "Browse electronics and skincare products at Easy Buy Corner.",
+};
+
+const VALID: ProductCategory[] = ["electronics", "skincare"];
+
+export default async function ProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string }>;
+}) {
+  const { category } = await searchParams;
+  const active = category && VALID.includes(category as ProductCategory)
+    ? (category as ProductCategory)
+    : undefined;
+
+  const products = await getProducts(active);
+
   return (
-    <section className="space-y-4">
-      <h1 className="text-2xl font-semibold">Products</h1>
-      <p className="text-slate-600">Browse all items available in Easy Buy Corner.</p>
+    <Container className="py-10 sm:py-14">
+      <div className="mb-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Shop</p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          {active ? categories.find((c) => c.slug === active)?.name : "All Products"}
+        </h1>
+        <p className="mt-2 max-w-2xl text-slate-600">
+          Thoughtfully chosen essentials across electronics and clean skincare. Free shipping on orders over $75.
+        </p>
+      </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {products.map((product) => (
-          <article key={product.id} className="rounded-lg border bg-white p-4">
-            <p className="text-sm text-slate-500">{product.category}</p>
-            <h2 className="mt-1 text-lg font-semibold">{product.name}</h2>
-            <p className="mt-2 text-sm text-slate-600">{product.description}</p>
-            <div className="mt-4 flex items-center justify-between">
-              <span className="font-semibold">{formatPrice(product.price)}</span>
-              <Link href={`/products/${product.slug}`} className="text-sm text-sky-700 hover:underline">
-                View
-              </Link>
-            </div>
-          </article>
+      <div className="mb-8 flex flex-wrap gap-2">
+        <Link
+          href="/products"
+          className={cn(
+            "rounded-full px-4 py-2 text-sm font-medium transition",
+            !active
+              ? "bg-primary text-white"
+              : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50",
+          )}
+        >
+          All
+        </Link>
+        {categories.map((c) => (
+          <Link
+            key={c.slug}
+            href={`/products?category=${c.slug}`}
+            className={cn(
+              "rounded-full px-4 py-2 text-sm font-medium transition",
+              active === c.slug
+                ? "bg-primary text-white"
+                : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50",
+            )}
+          >
+            {c.name}
+          </Link>
         ))}
       </div>
-    </section>
+
+      <ProductGrid products={products} />
+    </Container>
   );
 }

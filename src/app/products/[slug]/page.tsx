@@ -1,26 +1,59 @@
+import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import Container from "@/components/ui/Container";
+import ProductDetailView from "@/components/product/ProductDetailView";
+import SectionHeading from "@/components/ui/SectionHeading";
+import ProductGrid from "@/components/product/ProductGrid";
+import { getProductBySlug, getRelatedProducts } from "@/services/product.service";
 import { products } from "@/data/products";
-import { formatPrice } from "@/lib/format";
 
-type ProductDetailsPageProps = {
-  params: Promise<{ slug: string }>;
-};
+type Params = Promise<{ slug: string }>;
 
-export default async function ProductDetailsPage({ params }: ProductDetailsPageProps) {
+export async function generateStaticParams() {
+  return products.map((p) => ({ slug: p.slug }));
+}
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params;
-  const product = products.find((item) => item.slug === slug);
+  const product = await getProductBySlug(slug);
+  if (!product) return { title: "Product not found" };
+  return {
+    title: product.name,
+    description: product.description,
+  };
+}
 
-  if (!product) {
-    notFound();
-  }
+export default async function ProductDetailsPage({ params }: { params: Params }) {
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
+  if (!product) notFound();
+
+  const related = await getRelatedProducts(product, 2);
 
   return (
-    <section className="space-y-4">
-      <p className="text-sm uppercase tracking-wide text-slate-500">{product.category}</p>
-      <h1 className="text-3xl font-bold">{product.name}</h1>
-      <p className="max-w-2xl text-slate-700">{product.description}</p>
-      <p className="text-xl font-semibold">{formatPrice(product.price)}</p>
-      <p className="text-sm text-slate-600">Stock: {product.stock}</p>
-    </section>
+    <Container className="py-8 sm:py-12">
+      <nav className="mb-6 text-sm text-slate-500">
+        <Link href="/" className="hover:text-slate-900">Home</Link>
+        <span className="mx-2">/</span>
+        <Link href={`/categories/${product.category}`} className="hover:text-slate-900 capitalize">
+          {product.category}
+        </Link>
+        <span className="mx-2">/</span>
+        <span className="text-slate-700">{product.name}</span>
+      </nav>
+
+      <ProductDetailView product={product} />
+
+      {related.length > 0 && (
+        <div className="mt-16 space-y-6">
+          <SectionHeading
+            eyebrow="You might also like"
+            title="More from this collection"
+          />
+          <ProductGrid products={related} />
+        </div>
+      )}
+    </Container>
   );
 }

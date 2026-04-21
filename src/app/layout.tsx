@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Footer from "@/components/layout/Footer";
 import Navbar from "@/components/layout/Navbar";
-import { APP_NAME } from "@/lib/constants";
+import { CartProvider } from "@/hooks/useCart";
+import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -17,10 +18,11 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: APP_NAME,
-    template: `%s | ${APP_NAME}`,
+    default: `${APP_NAME} — ${APP_TAGLINE}`,
+    template: `%s · ${APP_NAME}`,
   },
-  description: "Small business ecommerce for gadgets, tools, and home essentials.",
+  description:
+    "Modern ecommerce for everyday electronics and clean skincare. Free shipping over $75.",
 };
 
 export default function RootLayout({
@@ -31,12 +33,12 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-background text-foreground">
-        <div className="mx-auto flex min-h-full max-w-7xl flex-col px-4 sm:px-6 lg:px-8">
+      <body className="flex min-h-full flex-col bg-background text-foreground">
+        <CartProvider>
           <Navbar />
-          <main className="flex-1 py-8">{children}</main>
+          <main className="flex-1">{children}</main>
           <Footer />
-        </div>
+        </CartProvider>
       </body>
     </html>
   );

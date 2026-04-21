@@ -1,43 +1,44 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import Container from "@/components/ui/Container";
+import ProductGrid from "@/components/product/ProductGrid";
 import { categories } from "@/data/categories";
-import { products } from "@/data/products";
-import { formatPrice } from "@/lib/format";
+import { getProducts } from "@/services/product.service";
 import type { ProductCategory } from "@/types/product";
 
-type CategoryPageProps = {
-  params: Promise<{ slug: string }>;
-};
+type Params = Promise<{ slug: string }>;
 
-export default async function CategoryDetailsPage({ params }: CategoryPageProps) {
+export async function generateStaticParams() {
+  return categories.map((c) => ({ slug: c.slug }));
+}
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params;
-  const category = categories.find((item) => item.slug === slug);
+  const category = categories.find((c) => c.slug === slug);
+  if (!category) return { title: "Category" };
+  return {
+    title: category.name,
+    description: category.description,
+  };
+}
 
-  if (!category) {
-    notFound();
-  }
+export default async function CategoryDetailsPage({ params }: { params: Params }) {
+  const { slug } = await params;
+  const category = categories.find((c) => c.slug === slug);
+  if (!category) notFound();
 
-  const categoryProducts = products.filter((product) => product.category === (slug as ProductCategory));
+  const items = await getProducts(category.slug as ProductCategory);
 
   return (
-    <section className="space-y-4">
-      <h1 className="text-2xl font-semibold">{category.name}</h1>
-      <p className="text-slate-600">{category.description}</p>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {categoryProducts.map((product) => (
-          <article key={product.id} className="rounded-lg border bg-white p-4">
-            <h2 className="text-lg font-semibold">{product.name}</h2>
-            <p className="mt-2 text-sm text-slate-600">{product.description}</p>
-            <div className="mt-4 flex items-center justify-between">
-              <span className="font-semibold">{formatPrice(product.price)}</span>
-              <Link href={`/products/${product.slug}`} className="text-sm text-sky-700 hover:underline">
-                View
-              </Link>
-            </div>
-          </article>
-        ))}
+    <Container className="py-10 sm:py-14">
+      <div className="mb-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">{category.tagline}</p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          {category.name}
+        </h1>
+        <p className="mt-2 max-w-2xl text-slate-600">{category.description}</p>
       </div>
-    </section>
+      <ProductGrid products={items} />
+    </Container>
   );
 }

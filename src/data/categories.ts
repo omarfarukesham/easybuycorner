@@ -17,7 +17,7 @@ export const categories: Category[] = [
     description:
       "Smart appliances, fans, and gadgets that make everyday life a little easier.",
     image: "/images/fan2.jpg",
-    accent: "from-sky-500/90 to-indigo-600/90",
+    accent: "from-primary/90 to-primary-hover/90",
   },
   {
     slug: "skincare",
@@ -26,6 +26,6 @@ export const categories: Category[] = [
     description:
       "Gentle, effective routines crafted with clean ingredients for everyday confidence.",
     image: "/images/product1.png",
-    accent: "from-rose-400/90 to-amber-400/90",
+    accent: "from-accent/90 to-accent-hover/90",
   },
 ];

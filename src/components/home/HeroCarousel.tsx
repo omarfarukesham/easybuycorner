@@ -11,7 +11,13 @@ import type { HeroSlide } from "@/data/heroBanners";
 export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const [emblaRef, emblaApi] = useEmblaCarousel(
     { loop: true, align: "start" },
-    [Autoplay({ delay: 5000, stopOnInteraction: false, stopOnMouseEnter: true })],
+    [
+      Autoplay({
+        delay: 5000,
+        stopOnInteraction: false,
+        stopOnMouseEnter: true,
+      }),
+    ],
   );
   const [selectedIndex, setSelectedIndex] = useState(0);
 
@@ -39,60 +45,38 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   );
 
   return (
-    <div className="group relative h-full overflow-hidden rounded-2xl">
+    <div className="group relative h-full overflow-hidden rounded-2xl bg-slate-100">
       <div ref={emblaRef} className="h-full overflow-hidden">
         <div className="flex h-full">
-          {slides.map((slide, i) => (
-            <div key={slide.id} className="relative h-full min-w-0 flex-[0_0_100%]">
-              <div className={cn("relative h-full w-full overflow-hidden", slide.bgClass, slide.textClass)}>
+          {slides.map((slide, i) => {
+            const content = (
+              <div className="relative h-full w-full">
                 <Image
                   src={slide.image}
-                  alt=""
+                  alt={slide.alt ?? ""}
                   fill
                   priority={i === 0}
                   sizes="(min-width: 1024px) 66vw, 100vw"
-                  className="object-cover opacity-25 mix-blend-luminosity"
+                  className="object-fit"
                 />
-                <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl" aria-hidden />
-
-                <div className="relative z-10 grid h-full grid-cols-1 items-center gap-6 p-6 sm:grid-cols-2 sm:p-10 lg:p-14">
-                  <div className="space-y-4">
-                    {slide.eyebrow && (
-                      <p className="text-sm font-medium opacity-90">{slide.eyebrow}</p>
-                    )}
-                    <h2 className="text-4xl font-extrabold uppercase leading-none tracking-tight sm:text-5xl lg:text-6xl">
-                      {slide.title}
-                    </h2>
-                    {slide.description && (
-                      <p className="text-sm opacity-90 sm:text-base">{slide.description}</p>
-                    )}
-                    <div className="pt-2">
-                      <Link
-                        href={slide.ctaHref}
-                        className="inline-flex items-center gap-2 rounded-full bg-white/95 px-6 py-3 text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-white"
-                      >
-                        {slide.ctaLabel}
-                        <span aria-hidden>→</span>
-                      </Link>
-                    </div>
-                  </div>
-
-                  {slide.badge && (
-                    <div className="hidden sm:flex sm:items-center sm:justify-end">
-                      <div className="text-right">
-                        <p className="text-sm uppercase tracking-wider opacity-80">
-                          {slide.badge.split(" ").slice(0, -1).join(" ")}
-                        </p>
-                        <p className="mt-1 text-5xl font-extrabold leading-none lg:text-7xl">
-                          {slide.badge.split(" ").slice(-1)}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </div>
               </div>
-            </div>
-          ))}
+            );
+
+            return (
+              <div
+                key={slide.id}
+                className="relative h-full min-w-0 flex-[0_0_100%]"
+              >
+                {slide.href ? (
+                  <Link href={slide.href} className="block h-full w-full">
+                    {content}
+                  </Link>
+                ) : (
+                  content
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
 
@@ -102,8 +86,19 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
         onClick={scrollPrev}
         className="absolute left-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/70 text-slate-900 opacity-0 backdrop-blur transition hover:bg-white group-hover:opacity-100 sm:flex"
       >
-        <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+        <svg
+          aria-hidden
+          viewBox="0 0 24 24"
+          className="h-5 w-5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M15 19l-7-7 7-7"
+          />
         </svg>
       </button>
       <button
@@ -112,7 +107,14 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
         onClick={scrollNext}
         className="absolute right-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/70 text-slate-900 opacity-0 backdrop-blur transition hover:bg-white group-hover:opacity-100 sm:flex"
       >
-        <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
+        <svg
+          aria-hidden
+          viewBox="0 0 24 24"
+          className="h-5 w-5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
         </svg>
       </button>
@@ -126,7 +128,9 @@ export default function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
             onClick={() => scrollTo(i)}
             className={cn(
               "h-1.5 rounded-full transition-all",
-              selectedIndex === i ? "w-8 bg-white" : "w-4 bg-white/50 hover:bg-white/70",
+              selectedIndex === i
+                ? "w-8 bg-white"
+                : "w-4 bg-white/60 hover:bg-white/80",
             )}
           />
         ))}

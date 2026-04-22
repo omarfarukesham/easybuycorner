@@ -5,8 +5,8 @@ type Tone = "neutral" | "primary" | "accent" | "success";
 
 const tones: Record<Tone, string> = {
   neutral: "bg-slate-100 text-slate-700 ring-slate-200",
-  primary: "bg-primary-soft text-primary-hover ring-teal-200",
-  accent: "bg-accent-soft text-orange-700 ring-orange-200",
+  primary: "bg-primary-soft text-primary-hover ring-indigo-200",
+  accent: "bg-accent-soft text-amber-800 ring-amber-300",
   success: "bg-emerald-50 text-emerald-700 ring-emerald-200",
 };
 

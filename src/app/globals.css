@@ -1,19 +1,21 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --surface: #f8fafc;
-  --foreground: #0b1220;
-  --muted: #64748b;
-  --border: #e2e8f0;
+  --background: #f7f4ee;
+  --surface: #ffffff;
+  --foreground: #1a1a1a;
+  --muted: #6b6b6b;
+  --border: #e7e1d4;
 
-  --primary: #0f766e;
-  --primary-hover: #115e59;
-  --primary-soft: #ccfbf1;
+  --primary: #1f377b;
+  --primary-hover: #162860;
+  --primary-soft: #e5eaf5;
   --primary-foreground: #ffffff;
 
-  --accent: #f97316;
-  --accent-soft: #ffedd5;
+  --accent: #f6b81a;
+  --accent-hover: #d89d0b;
+  --accent-soft: #fdf1d1;
+  --accent-foreground: #1a1a1a;
 }
 
 @theme inline {
@@ -27,7 +29,9 @@
   --color-primary-soft: var(--primary-soft);
   --color-primary-foreground: var(--primary-foreground);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-foreground: var(--accent-foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }

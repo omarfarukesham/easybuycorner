@@ -15,13 +15,13 @@ export interface SideBanner {
 export const heroSlides: HeroSlide[] = [
   {
     id: "slide-1",
-    image: "/banners/banner1.png",
+    image: "/banners/VGRtimmer.png",
     alt: "Featured promotion",
     href: "/products",
   },
   {
     id: "slide-2",
-    image: "/banners/banner4.png",
+    image: "/banners/banner1.png",
     alt: "Featured promotion",
     href: "/products",
   },
@@ -36,13 +36,13 @@ export const heroSlides: HeroSlide[] = [
 export const sideBanners: SideBanner[] = [
   {
     id: "side-1",
-    image: "/banners/banner6.png",
+    image: "/images/categories/electricCategory.png",
     alt: "Featured product",
     href: "/products",
   },
   {
     id: "side-2",
-    image: "/banners/banner7.png",
+    image: "/images/categories/skincareCategories.png",
     alt: "Featured product",
     href: "/products",
   },

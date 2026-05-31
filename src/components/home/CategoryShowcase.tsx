@@ -5,12 +5,12 @@ import { cn } from "@/lib/utils";
 
 export default function CategoryShowcase() {
   return (
-    <section className="grid gap-6 md:grid-cols-2">
+    <section className="grid gap-6 md:grid-cols-3">
       {categories.map((category) => (
         <Link
           key={category.slug}
           href={`/categories/${category.slug}`}
-          className="group relative overflow-hidden rounded-3xl bg-slate-100 shadow-sm transition hover:shadow-md"
+          className="group relative overflow-hidden rounded-3xl bg-gray-100 shadow-sm transition hover:shadow-md"
         >
           <div className="relative aspect-4/3 w-full">
             <Image
@@ -27,7 +27,10 @@ export default function CategoryShowcase() {
               )}
               aria-hidden
             />
-            <div className="absolute inset-0 bg-linear-to-t from-black/50 via-transparent" aria-hidden />
+            <div
+              className="absolute inset-0 bg-linear-to-t from-black/50 via-transparent"
+              aria-hidden
+            />
           </div>
 
           <div className="absolute inset-0 flex flex-col justify-end p-6 text-white">
@@ -35,10 +38,15 @@ export default function CategoryShowcase() {
               {category.tagline}
             </p>
             <h3 className="mt-1 text-3xl font-bold">{category.name}</h3>
-            <p className="mt-2 max-w-md text-sm text-white/90">{category.description}</p>
+            <p className="mt-2 max-w-md text-sm text-white/90">
+              {category.description}
+            </p>
             <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold">
               Shop now
-              <span className="transition group-hover:translate-x-1" aria-hidden>
+              <span
+                className="transition group-hover:translate-x-1"
+                aria-hidden
+              >
                 →
               </span>
             </span>

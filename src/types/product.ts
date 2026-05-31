@@ -1,4 +1,8 @@
-export type ProductCategory = "electronics" | "skincare";
+export type ProductCategory =
+  | "electronics"
+  | "skincare"
+  | "coffee"
+  | "grooming";
 
 export interface Product {
   id: string;

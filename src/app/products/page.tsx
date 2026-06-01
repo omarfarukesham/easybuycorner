@@ -20,21 +20,27 @@ export default async function ProductsPage({
   searchParams: Promise<{ category?: string }>;
 }) {
   const { category } = await searchParams;
-  const active = category && VALID.includes(category as ProductCategory)
-    ? (category as ProductCategory)
-    : undefined;
+  const active =
+    category && VALID.includes(category as ProductCategory)
+      ? (category as ProductCategory)
+      : undefined;
 
   const products = await getProducts(active);
 
   return (
     <Container className="py-10 sm:py-14">
       <div className="mb-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Shop</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+          Shop
+        </p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-          {active ? categories.find((c) => c.slug === active)?.name : "All Products"}
+          {active
+            ? categories.find((c) => c.slug === active)?.name
+            : "All Products"}
         </h1>
         <p className="mt-2 max-w-2xl text-slate-600">
-          Thoughtfully chosen essentials across electronics and clean skincare. Free shipping on orders over $75.
+          Thoughtfully chosen essentials across electronics and clean skincare.
+          Free shipping on orders over Tk.2000.
         </p>
       </div>
 

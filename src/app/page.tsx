@@ -23,7 +23,7 @@ export default async function HomePage() {
       <Container className="space-y-8">
         <SectionHeading
           eyebrow="Shop by collection"
-          title="Two categories, endless essentials"
+          title="Three categories, endless essentials"
           description="From a breezy summer evening to a radiant morning routine — we've got you covered."
         />
         <CategoryShowcase />

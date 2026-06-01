@@ -2,13 +2,24 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 import Button from "@/components/ui/Button";
 import { useCart } from "@/hooks/useCart";
 import { formatPrice } from "@/lib/format";
 import { FREE_SHIPPING_THRESHOLD } from "@/lib/constants";
 
+type ShippingZone = "inside" | "outside";
+
+const SHIPPING_OPTIONS: { id: ShippingZone; label: string; fee: number }[] = [
+  { id: "inside", label: "Inside Dhaka City", fee: 80 },
+  { id: "outside", label: "Outside Dhaka", fee: 120 },
+];
+
 export default function CartView() {
   const { items, totals, updateQuantity, removeItem, isHydrated } = useCart();
+  const [zone, setZone] = useState<ShippingZone>("inside");
+  const shippingFee = SHIPPING_OPTIONS.find((o) => o.id === zone)!.fee;
+  const orderTotal = totals.subtotal + shippingFee;
 
   if (!isHydrated) {
     return (
@@ -128,20 +139,41 @@ export default function CartView() {
             <dt>Subtotal ({totals.itemCount} items)</dt>
             <dd className="font-medium">{formatPrice(totals.subtotal)}</dd>
           </div>
-          <div className="flex justify-between">
-            <dt>Shipping</dt>
-            <dd className="font-medium">
-              {totals.shipping === 0 ? "Free" : formatPrice(totals.shipping)}
-            </dd>
-          </div>
-          <div className="flex justify-between">
-            <dt>Estimated tax</dt>
-            <dd className="font-medium">{formatPrice(totals.tax)}</dd>
-          </div>
         </dl>
+
+        <fieldset className="space-y-2 border-t border-slate-200 pt-4">
+          <legend className="mb-2 text-sm font-semibold text-slate-900">Shipping</legend>
+          {SHIPPING_OPTIONS.map((option) => {
+            const checked = zone === option.id;
+            return (
+              <label
+                key={option.id}
+                className={`flex cursor-pointer items-center justify-between rounded-xl border px-3 py-2.5 text-sm transition ${
+                  checked
+                    ? "border-primary bg-primary-soft/40"
+                    : "border-slate-200 hover:border-slate-300"
+                }`}
+              >
+                <span className="flex items-center gap-2.5">
+                  <input
+                    type="radio"
+                    name="shipping-zone"
+                    value={option.id}
+                    checked={checked}
+                    onChange={() => setZone(option.id)}
+                    className="h-4 w-4 accent-primary"
+                  />
+                  <span className="font-medium text-slate-800">{option.label}</span>
+                </span>
+                <span className="font-semibold text-slate-900">{formatPrice(option.fee)}</span>
+              </label>
+            );
+          })}
+        </fieldset>
+
         <div className="flex items-baseline justify-between border-t border-slate-200 pt-4">
           <span className="text-base font-semibold text-slate-900">Total</span>
-          <span className="text-2xl font-bold text-slate-900">{formatPrice(totals.total)}</span>
+          <span className="text-2xl font-bold text-slate-900">{formatPrice(orderTotal)}</span>
         </div>
         <Link href="/checkout" className="block">
           <Button size="lg" className="w-full">Proceed to checkout</Button>

@@ -5,13 +5,13 @@ import Container from "@/components/ui/Container";
 import ProductDetailView from "@/components/product/ProductDetailView";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ProductGrid from "@/components/product/ProductGrid";
-import { getProductBySlug, getRelatedProducts } from "@/services/product.service";
-import { products } from "@/data/products";
+import { getProductBySlug, getRelatedProducts, getProducts } from "@/services/product.service";
 
 type Params = Promise<{ slug: string }>;
 
 export async function generateStaticParams() {
-  return products.map((p) => ({ slug: p.slug }));
+  const prods = await getProducts();
+  return prods.map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {

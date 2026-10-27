@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import Container from "@/components/ui/Container";
 import CartIndicator from "@/components/layout/CartIndicator";
+import UserMenu from "@/components/layout/UserMenu";
 import { APP_NAME, NAV_LINKS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
@@ -47,6 +48,7 @@ export default function Navbar() {
           </ul>
 
           <div className="flex items-center gap-2">
+            <UserMenu />
             <CartIndicator />
             <button
               type="button"

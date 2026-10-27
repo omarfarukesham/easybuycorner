@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import Container from "@/components/ui/Container";
-import { categories } from "@/data/categories";
-import { products } from "@/data/products";
+import { getCategories } from "@/services/category.service";
+import { getProducts } from "@/services/product.service";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -11,7 +11,8 @@ export const metadata: Metadata = {
   description: "Browse Easy Buy Corner product categories: Electronics and Skin Care.",
 };
 
-export default function CategoriesPage() {
+export default async function CategoriesPage() {
+  const [categories, products] = await Promise.all([getCategories(), getProducts()]);
   return (
     <Container className="py-10 sm:py-14">
       <div className="mb-10">

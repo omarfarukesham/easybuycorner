@@ -4,67 +4,107 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import Button from "@/components/ui/Button";
+import OtpLoginModal from "@/components/auth/OtpLoginModal";
+import { useAuth } from "@/hooks/useAuth";
 import { useCart } from "@/hooks/useCart";
 import { formatPrice } from "@/lib/format";
+import { getApiErrorCode, getApiErrorMessage } from "@/lib/api";
+import {
+  submitOrder,
+  type CreateOrderResponse,
+  type ShippingAddress,
+  type ShippingZone,
+} from "@/lib/orderApi";
 
 type Step = "form" | "success";
 
-const MOCK_OTP = "123456";
-const SHIPPING_FEE = 80;
+const SHIPPING_FEES: Record<ShippingZone, number> = {
+  inside: 80,
+  outside: 120,
+};
+
+interface OutOfStockEntry {
+  productId: string;
+  available: number;
+}
 
 export default function CheckoutView() {
   const { items, totals, clearCart, isHydrated } = useCart();
+  const { user, isLoggedIn, isHydrated: authHydrated, logout } = useAuth();
+
   const [step, setStep] = useState<Step>("form");
-  const [orderId, setOrderId] = useState<string>("");
+  const [confirmedOrder, setConfirmedOrder] = useState<CreateOrderResponse | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [outOfStock, setOutOfStock] = useState<OutOfStockEntry[]>([]);
+  const [loginOpen, setLoginOpen] = useState(false);
 
-  const [phone, setPhone] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpCode, setOtpCode] = useState("");
-  const [otpError, setOtpError] = useState<string | null>(null);
-  const [otpVerified, setOtpVerified] = useState(false);
+  const [zone, setZone] = useState<ShippingZone>("inside");
+  const [form, setForm] = useState({
+    firstName: "",
+    lastName: "",
+    address: "",
+    city: "",
+    state: "",
+    zip: "",
+  });
 
-  const phoneIsValid = /^01\d{9}$/.test(phone);
+  const shippingFee = SHIPPING_FEES[zone];
+  const displayTotal = totals.subtotal + shippingFee;
 
-  const handleSendOtp = () => {
-    if (!phoneIsValid) {
-      setOtpError("Mobile number must be 11 digits and start with 01.");
-      return;
-    }
-    setOtpError(null);
-    setOtpSent(true);
-  };
+  const updateField = (key: keyof typeof form, value: string) =>
+    setForm((f) => ({ ...f, [key]: value }));
 
-  const handleVerifyOtp = () => {
-    if (otpCode.trim() === MOCK_OTP) {
-      setOtpVerified(true);
-      setOtpError(null);
-    } else {
-      setOtpError("Incorrect code. For testing, use 123456.");
-    }
-  };
-
-  const handleChangeNumber = () => {
-    setOtpSent(false);
-    setOtpVerified(false);
-    setOtpCode("");
-    setOtpError(null);
-  };
-
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!otpVerified) return;
+    if (!isLoggedIn || submitting) return;
+
     setSubmitting(true);
-    setTimeout(() => {
-      const id = `EBC-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-      setOrderId(id);
+    setSubmitError(null);
+    setOutOfStock([]);
+
+    const shippingAddress: ShippingAddress = {
+      firstName: form.firstName.trim(),
+      address: form.address.trim(),
+      city: form.city.trim(),
+      ...(form.lastName.trim() && { lastName: form.lastName.trim() }),
+      ...(form.state.trim() && { state: form.state.trim() }),
+      ...(form.zip.trim() && { zip: form.zip.trim() }),
+    };
+
+    try {
+      const order = await submitOrder({
+        items: items.map(({ product, quantity }) => ({
+          productId: product.id,
+          quantity,
+        })),
+        shippingAddress,
+        shippingZone: zone,
+      });
+      setConfirmedOrder(order);
       clearCart();
       setStep("success");
+    } catch (err) {
+      const code = getApiErrorCode(err);
+      const status = (err as { status?: number }).status;
+      if (status === 401) {
+        setSubmitError("Your session expired. Please log in again.");
+        setLoginOpen(true);
+      } else if (code === "OUT_OF_STOCK") {
+        const details = (err as { details?: OutOfStockEntry[] }).details ?? [];
+        setOutOfStock(details);
+        setSubmitError(
+          "Some items are no longer available in the quantity you selected.",
+        );
+      } else {
+        setSubmitError(getApiErrorMessage(err, "Could not place your order."));
+      }
+    } finally {
       setSubmitting(false);
-    }, 700);
+    }
   };
 
-  if (!isHydrated) {
+  if (!isHydrated || !authHydrated) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-slate-500">
         Loading…
@@ -72,7 +112,7 @@ export default function CheckoutView() {
     );
   }
 
-  if (step === "success") {
+  if (step === "success" && confirmedOrder) {
     return (
       <div className="rounded-3xl border border-emerald-200 bg-emerald-50 p-10 text-center">
         <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-white">
@@ -82,15 +122,19 @@ export default function CheckoutView() {
         </div>
         <h2 className="mt-4 text-2xl font-bold text-emerald-900">Thanks for your order!</h2>
         <p className="mt-2 text-emerald-800">
-          Order <span className="font-mono font-semibold">{orderId}</span> is confirmed.
-          A receipt is on its way to your email.
+          Order <span className="font-mono font-semibold">{confirmedOrder.orderId}</span> is{" "}
+          <span className="font-semibold capitalize">{confirmedOrder.status}</span>.
+        </p>
+        <p className="mt-1 text-emerald-800">
+          Total{" "}
+          <span className="font-semibold">{formatPrice(confirmedOrder.total)}</span> — Cash on Delivery.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link href="/products">
-            <Button size="lg">Continue shopping</Button>
+          <Link href="/users/orders">
+            <Button size="lg">View my orders</Button>
           </Link>
-          <Link href="/">
-            <Button size="lg" variant="outline">Back to home</Button>
+          <Link href="/products">
+            <Button size="lg" variant="outline">Continue shopping</Button>
           </Link>
         </div>
       </div>
@@ -115,104 +159,125 @@ export default function CheckoutView() {
     <form onSubmit={handleSubmit} className="grid gap-8 lg:grid-cols-[1fr_380px]">
       <div className="space-y-8">
         <Section title="Contact">
-          <Field label="Email" name="email" type="email" placeholder="you@example.com" required />
-
-          <div className="space-y-2">
-            <label htmlFor="phone" className="block text-sm font-medium text-slate-700">
-              Mobile number
-              <span aria-hidden className="ml-0.5 text-red-500">*</span>
-            </label>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <input
-                id="phone"
-                name="mobile"
-                type="tel"
-                inputMode="numeric"
-                placeholder="01XXXXXXXXX"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 11))}
-                maxLength={11}
-                readOnly={otpSent}
-                required
-                className={`w-full rounded-xl border bg-white px-4 py-2.5 text-slate-900 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 ${
-                  otpVerified ? "border-emerald-400 bg-emerald-50" : "border-slate-300"
-                } ${otpSent && !otpVerified ? "bg-slate-50" : ""}`}
-              />
-              {otpVerified ? (
-                <span className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-100 px-4 py-2.5 text-sm font-semibold text-emerald-800">
-                  <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.5">
+          {isLoggedIn && user ? (
+            <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+              <div className="flex items-center gap-3">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-white">
+                  <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.5">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                   </svg>
-                  Verified
                 </span>
-              ) : otpSent ? (
-                <button
-                  type="button"
-                  onClick={handleChangeNumber}
-                  className="shrink-0 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  Change
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleSendOtp}
-                  className="shrink-0 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
-                  disabled={!phoneIsValid}
-                >
-                  Send OTP
-                </button>
-              )}
-            </div>
-
-            {otpSent && !otpVerified && (
-              <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <label htmlFor="otp" className="block text-xs font-medium text-slate-700">
-                  Enter the 6-digit code sent to {phone}
-                </label>
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <input
-                    id="otp"
-                    name="otp"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={6}
-                    placeholder="123456"
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-center font-mono text-base tracking-[0.4em] text-slate-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleVerifyOtp}
-                    className="shrink-0 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
-                    disabled={otpCode.length !== 6}
-                  >
-                    Verify
-                  </button>
+                <div>
+                  <p className="text-xs font-medium text-emerald-900">Verified mobile</p>
+                  <p className="font-mono text-sm font-semibold text-emerald-900">{user.mobile}</p>
                 </div>
-                <p className="text-xs text-slate-500">
-                  Demo mode — use code <span className="font-mono font-semibold">123456</span>. SMS gateway not connected yet.
+              </div>
+              <button
+                type="button"
+                onClick={logout}
+                className="text-xs font-medium text-emerald-800 hover:text-emerald-900"
+              >
+                Use a different number
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <div>
+                <p className="font-semibold text-amber-900">Verify your mobile number to continue</p>
+                <p className="mt-1 text-sm text-amber-800">
+                  We use your mobile number to confirm delivery. We&apos;ll send a 6-digit code via SMS.
                 </p>
               </div>
-            )}
-
-            {otpError && <p className="text-xs font-medium text-red-600">{otpError}</p>}
-          </div>
+              <Button type="button" size="md" onClick={() => setLoginOpen(true)}>
+                Login with mobile
+              </Button>
+            </div>
+          )}
         </Section>
 
         <Section title="Shipping address">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="First name" name="firstName" required />
-            <Field label="Last name" name="lastName" required />
+            <Field
+              label="First name"
+              name="firstName"
+              value={form.firstName}
+              onChange={(e) => updateField("firstName", e.target.value)}
+              required
+            />
+            <Field
+              label="Last name"
+              name="lastName"
+              value={form.lastName}
+              onChange={(e) => updateField("lastName", e.target.value)}
+            />
           </div>
-          <Field label="Address" name="address" placeholder="123 Main Street" required />
+          <Field
+            label="Address"
+            name="address"
+            placeholder="House, road, area"
+            value={form.address}
+            onChange={(e) => updateField("address", e.target.value)}
+            required
+          />
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="City" name="city" required />
-            <Field label="State" name="state" required />
-            <Field label="ZIP" name="zip" required />
+            <Field
+              label="City"
+              name="city"
+              value={form.city}
+              onChange={(e) => updateField("city", e.target.value)}
+              required
+            />
+            <Field
+              label="District"
+              name="state"
+              value={form.state}
+              onChange={(e) => updateField("state", e.target.value)}
+            />
+            <Field
+              label="Postcode"
+              name="zip"
+              value={form.zip}
+              onChange={(e) => updateField("zip", e.target.value)}
+            />
           </div>
+        </Section>
+
+        <Section title="Shipping zone">
+          <fieldset className="space-y-2">
+            <legend className="sr-only">Shipping zone</legend>
+            {(["inside", "outside"] as ShippingZone[]).map((z) => {
+              const checked = zone === z;
+              const label = z === "inside" ? "Inside Dhaka City" : "Outside Dhaka";
+              return (
+                <label
+                  key={z}
+                  className={`flex cursor-pointer items-center justify-between rounded-xl border px-4 py-3 text-sm transition ${
+                    checked
+                      ? "border-primary bg-primary-soft/40"
+                      : "border-slate-200 hover:border-slate-300"
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <input
+                      type="radio"
+                      name="shippingZone"
+                      value={z}
+                      checked={checked}
+                      onChange={() => setZone(z)}
+                      className="h-4 w-4 accent-primary"
+                    />
+                    <span className="font-medium text-slate-800">{label}</span>
+                  </span>
+                  <span className="font-semibold text-slate-900">
+                    {formatPrice(SHIPPING_FEES[z])}
+                  </span>
+                </label>
+              );
+            })}
+            <p className="text-xs text-slate-500">
+              Server confirms the final shipping fee on submit.
+            </p>
+          </fieldset>
         </Section>
 
         <Section title="Payment">
@@ -245,39 +310,68 @@ export default function CheckoutView() {
       <aside className="h-fit space-y-4 rounded-2xl border border-slate-200 bg-white p-6 lg:sticky lg:top-24">
         <h2 className="text-lg font-semibold text-slate-900">Order summary</h2>
         <ul className="space-y-3 border-b border-slate-200 pb-4">
-          {items.map(({ product, quantity }) => (
-            <li key={product.id} className="flex gap-3">
-              <div className="relative h-14 w-14 flex-none overflow-hidden rounded-lg bg-slate-100">
-                <Image src={product.image} alt="" fill sizes="56px" className="object-cover" />
-              </div>
-              <div className="flex flex-1 flex-col text-sm">
-                <span className="font-medium text-slate-900 line-clamp-1">{product.name}</span>
-                <span className="text-slate-500">Qty {quantity}</span>
-              </div>
-              <span className="text-sm font-semibold text-slate-900">
-                {formatPrice(product.price * quantity)}
-              </span>
-            </li>
-          ))}
+          {items.map(({ product, quantity }) => {
+            const oos = outOfStock.find((o) => o.productId === product.id);
+            return (
+              <li key={product.id} className="flex gap-3">
+                <div className="relative h-14 w-14 flex-none overflow-hidden rounded-lg bg-slate-100">
+                  <Image src={product.image} alt="" fill sizes="56px" className="object-cover" />
+                </div>
+                <div className="flex flex-1 flex-col text-sm">
+                  <span className="font-medium text-slate-900 line-clamp-1">{product.name}</span>
+                  <span className="text-slate-500">Qty {quantity}</span>
+                  {oos && (
+                    <span className="mt-0.5 text-xs font-semibold text-red-600">
+                      {oos.available > 0
+                        ? `Only ${oos.available} left`
+                        : "Out of stock"}
+                    </span>
+                  )}
+                </div>
+                <span className="text-sm font-semibold text-slate-900">
+                  {formatPrice(product.price * quantity)}
+                </span>
+              </li>
+            );
+          })}
         </ul>
         <dl className="space-y-2 text-sm text-slate-700">
           <Row label="Subtotal" value={formatPrice(totals.subtotal)} />
-          <Row label="Shipping" value={formatPrice(SHIPPING_FEE)} />
+          <Row label="Shipping" value={formatPrice(shippingFee)} />
         </dl>
         <div className="flex items-baseline justify-between border-t border-slate-200 pt-4">
           <span className="text-base font-semibold text-slate-900">Total</span>
-          <span className="text-2xl font-bold text-slate-900">
-            {formatPrice(totals.subtotal + SHIPPING_FEE)}
-          </span>
+          <span className="text-2xl font-bold text-slate-900">{formatPrice(displayTotal)}</span>
         </div>
-        <Button type="submit" size="lg" className="w-full" disabled={submitting || !otpVerified}>
+        <p className="text-[11px] text-slate-500">
+          Final total is confirmed by the server after submit.
+        </p>
+
+        {submitError && (
+          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+            {submitError}
+          </p>
+        )}
+
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          disabled={submitting || !isLoggedIn}
+        >
           {submitting
             ? "Placing order…"
-            : otpVerified
-              ? `Place order · ${formatPrice(totals.subtotal + SHIPPING_FEE)}`
-              : "Verify mobile to continue"}
+            : isLoggedIn
+              ? `Place order · ${formatPrice(displayTotal)}`
+              : "Login to continue"}
         </Button>
       </aside>
+
+      <OtpLoginModal
+        open={loginOpen}
+        onClose={() => setLoginOpen(false)}
+        title="Login to checkout"
+      />
     </form>
   );
 }
